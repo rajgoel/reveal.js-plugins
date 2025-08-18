@@ -180,16 +180,11 @@ const initAnimate = function(Reveal){
 			}
 			animatedSVGs[index].animation.stop();
 		}
-
-		// setup current slide
-		if ( Reveal.getCurrentSlide().contains( container ) ) {
-			Reveal.layout(); // Update layout to account for svg size
-			animateSlide(0);
-		}
 	}
 
 	function initialize() {
 //console.log("Initialize animations");
+		var needsLayout = false;
 		// Get all animations
 		var elements = document.querySelectorAll("[data-animate]");
 		for (var i = 0; i < elements.length; i++ ){
@@ -198,6 +193,14 @@ const initAnimate = function(Reveal){
 			}
 			var config = parseComments( elements[i] );
 			setupAnimations( i, elements[i], config );
+			if ( Reveal.getCurrentSlide().contains( elements[i] ) ) {
+				needsLayout = true;
+			}
+		}
+		// setup current slide
+		if ( needsLayout ) {
+			Reveal.layout(); // Update layout to account for svg size
+			animateSlide(0);
 		}
 	}
 
