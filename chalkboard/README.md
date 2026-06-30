@@ -84,6 +84,12 @@ If the `autoSlide` feature is set or if the `audio-slideshow` plugin is used, pr
 
 The plugin supports multiplexing via the [`multiplex` plugin](https://github.com/reveal/multiplex) or the [`seminar` plugin](https://github.com/rajgoel/reveal.js-plugins/tree/master/seminar).
 
+For same-origin speaker views, chalkboard messages can be synchronized locally
+without a multiplex or seminar server by enabling `sameOriginSync`. This only
+bridges windows and iframes on the same origin, for example the main
+presentation window and the reveal.js speaker view. It does not send any network
+messages and is not a replacement for multiplexing.
+
 ## PDF-Export
 
 If the slideshow is opened in [print mode](https://revealjs.com/pdf-export/), the chalkboard drawings in the session storage (see `storage` option - print version must be opened in the same tab or window as the original slideshow) or provided in a file (see `src` option) are included in the PDF-file. Each drawing on the chalkboard is added after the slide that was shown when opening the chalkboard. Drawings on the notes canvas are not included in the PDF-file.
@@ -99,6 +105,8 @@ The plugin has several configuration options:
 - ```storage```: Optional variable name for session storage of drawings.
 - ```src```: Optional filename for pre-recorded drawings.
 - ```readOnly```: Configuation option allowing to prevent changes to existing drawings. If set to ```true``` no changes can be made, if set to ```false``` changes can be made, if unset or set to ```undefined``` no changes to the drawings can be made after returning to a slide or fragment for which drawings had been recorded before. In any case the recorded drawings for a slide or fragment can be cleared by pressing the 'DEL' key (i.e. by using the ```RevealChalkboard.clear()``` function).
+- ```sameOriginSync```: Optional boolean for synchronizing chalkboard messages between same-origin windows and iframes, such as the main presentation window and the reveal.js speaker view. The default is ```false```.
+- ```sameOriginSyncKey```: Optional local storage key prefix for ```sameOriginSync```. The current path is appended automatically so multiple presentations on the same origin do not share messages by default.
 - ```transition```: Gives the duration (in milliseconds) of the transition for a slide change, so that the notes canvas is drawn after the transition is completed.
 - ```theme```: Can be set to either ```"chalkboard"``` or ```"whiteboard"```.
 
@@ -123,6 +131,8 @@ Reveal.initialize({
         storage: null,
         src: null,
         readOnly: undefined,
+        sameOriginSync: false,
+        sameOriginSyncKey: 'reveal-chalkboard-sync',
         transition: 800,
         theme: "chalkboard",
         background: [ 'rgba(127,127,127,.1)' , path + 'img/blackboard.png' ],

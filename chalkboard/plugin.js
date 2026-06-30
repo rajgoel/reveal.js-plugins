@@ -222,6 +222,13 @@ const initChalkboard = function ( Reveal ) {
 
 	var readOnly = false;
 	var messageType = 'broadcast';
+	var sameOriginSync = false;
+	var sameOriginSyncKey = 'reveal-chalkboard-sync';
+	var sameOriginSyncSource =
+		typeof crypto !== 'undefined' && crypto.randomUUID ?
+			crypto.randomUUID() :
+			Date.now() + '-' + Math.random();
+	var sameOriginSyncLastMessage = '';
 
 	var config = configure( Reveal.getConfig().chalkboard || {} );
 	if ( config.keyBindings ) {
@@ -275,6 +282,8 @@ const initChalkboard = function ( Reveal ) {
 
 		if ( config.readOnly != undefined ) readOnly = config.readOnly;
 		if ( config.messageType ) messageType = config.messageType;
+		if ( config.sameOriginSync != undefined ) sameOriginSync = config.sameOriginSync;
+		if ( config.sameOriginSyncKey ) sameOriginSyncKey = config.sameOriginSyncKey;
 
 		if ( drawingCanvas && ( config.theme || config.background || config.grid ) ) {
 			var canvas = document.getElementById( drawingCanvas[ 1 ].id );
@@ -1138,6 +1147,65 @@ const initChalkboard = function ( Reveal ) {
 		}
 		if ( eventQueue.length == 1 ) processQueue();
 	} );
+
+	function setupSameOriginSync() {
+		if ( !sameOriginSync ) return;
+
+		try {
+			var storage = window.localStorage;
+		} catch ( error ) {
+			return;
+		}
+
+		var storageKey = sameOriginSyncKey + ':' + location.pathname;
+
+		function receiveStorageMessage() {
+			var value = storage.getItem( storageKey );
+			if ( !value || value == sameOriginSyncLastMessage ) return;
+			sameOriginSyncLastMessage = value;
+
+			try {
+				var message = JSON.parse( value );
+				if (
+					message.source != sameOriginSyncSource &&
+					message.content &&
+					message.content.sender == 'chalkboard-plugin'
+				) {
+					var event = new CustomEvent( 'received' );
+					event.content = message.content;
+					document.dispatchEvent( event );
+				}
+			} catch ( error ) {
+				// Ignore stale or malformed synchronization messages.
+			}
+		}
+
+		document.addEventListener( messageType, function ( message ) {
+			if (
+				!message.content ||
+				message.content.sender != 'chalkboard-plugin' ||
+				message.content.recipient
+			) return;
+
+			sameOriginSyncLastMessage = JSON.stringify( {
+				source: sameOriginSyncSource,
+				time: Date.now(),
+				content: message.content
+			} );
+			storage.setItem( storageKey, sameOriginSyncLastMessage );
+		} );
+
+		window.addEventListener( 'storage', function ( event ) {
+			if ( event.key == storageKey ) receiveStorageMessage();
+		} );
+
+		// Some same-origin speaker iframes do not consistently receive storage
+		// events, so poll as a local fallback. This is intentionally separate
+		// from multiplex/seminar transports and never sends network messages.
+		window.setInterval( receiveStorageMessage, 100 );
+	}
+
+	setupSameOriginSync();
 
 	function processQueue() {
 		// take first message from queue
